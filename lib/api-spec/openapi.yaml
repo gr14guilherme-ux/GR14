@@ -1,0 +1,199 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: FitFlow GR14 API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: food
+    description: Food search proxy
+  - name: auth
+    description: Authentication management
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /food/search:
+    get:
+      operationId: searchFood
+      tags: [food]
+      summary: Search food items via Open Food Facts
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Food search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FoodItem"
+
+  /bedca/search:
+    get:
+      operationId: searchBedca
+      tags: [food]
+      summary: Search food via BEDCA (Spanish fallback)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Food search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FoodItem"
+
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Create a Firebase Auth user (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterUserInput"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterUserResult"
+        "400":
+          description: Bad request
+
+  /auth/delete:
+    post:
+      operationId: deleteUser
+      tags: [auth]
+      summary: Delete a Firebase Auth user (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteUserInput"
+      responses:
+        "200":
+          description: User deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteUserResult"
+        "400":
+          description: Bad request
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    FoodItem:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        brand:
+          type: string
+        kcal_100g:
+          type: number
+        protein_100g:
+          type: number
+        carbs_100g:
+          type: number
+        fat_100g:
+          type: number
+      required:
+        - id
+        - name
+        - brand
+        - kcal_100g
+        - protein_100g
+        - carbs_100g
+        - fat_100g
+
+    RegisterUserInput:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        name:
+          type: string
+        age:
+          type: ["integer", "null"]
+        weight:
+          type: ["number", "null"]
+        height:
+          type: ["number", "null"]
+        goal:
+          type: ["string", "null"]
+      required:
+        - email
+        - password
+        - name
+
+    RegisterUserResult:
+      type: object
+      properties:
+        uid:
+          type: string
+        email:
+          type: string
+      required:
+        - uid
+        - email
+
+    DeleteUserInput:
+      type: object
+      properties:
+        uid:
+          type: string
+      required:
+        - uid
+
+    DeleteUserResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
